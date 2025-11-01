@@ -25,6 +25,8 @@ spring:
 
   dependencies:
     notification:
+      apiUrl: http://localhost:8083/bank/notification
+    transaction:
       apiUrl: http://localhost:8084/bank/transaction
 
 logging:
