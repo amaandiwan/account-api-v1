@@ -7,6 +7,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/bank/account")
 public class AccountController {
@@ -27,6 +29,16 @@ public class AccountController {
             return ResponseEntity.notFound().build();
         }
         return ResponseEntity.ok(account);
+    }
+
+    // New GET endpoint supporting filter[customerId]
+    @GetMapping
+    public ResponseEntity<List<String>> getAccountsByFilter(@RequestParam(value = "filter[customerId]", required = false) String customerId) {
+        if (customerId == null || customerId.isEmpty()) {
+            return ResponseEntity.badRequest().build();
+        }
+        List<String> accountIds = accountService.getAccountIdsByCustomerId(customerId);
+        return ResponseEntity.ok(accountIds);
     }
 
     @PutMapping("/{accountID}")

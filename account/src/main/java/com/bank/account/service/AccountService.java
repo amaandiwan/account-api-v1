@@ -13,11 +13,14 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 public class AccountService {
@@ -49,34 +52,35 @@ public class AccountService {
         account.setTransactionBlock(false);
         account.setDailyLimit(2000.00f);
         account.setLastUpdatedDateTime(LocalDateTime.now());
+
         AccountEntity savedAccount = accountRepository.save(account);
         logger.info("Account created with ID: {}", savedAccount.getAccountId());
-        // After successful it will call notification service
-		/*
-		 * try { sendNewAccountNotification(savedAccount);
-		 * logger.info("Sent new account notification for account ID: {}",
-		 * savedAccount.getAccountId()); } catch (Exception e) {
-		 * logger.error("Failed to send account notification for account ID {}: {}",
-		 * savedAccount.getAccountId(), e.getMessage(), e); }
-		 */
+
+        // Send only accountId to notification API
+        try {
+            sendAccountIdNotification(savedAccount.getAccountId());
+            logger.info("Sent account notification for account ID: {}", savedAccount.getAccountId());
+        } catch (Exception e) {
+            logger.error("Failed to send account notification for account ID {}: {}", savedAccount.getAccountId(), e.getMessage(), e);
+        }
+
         return savedAccount;
     }
 
-    private void sendNewAccountNotification(AccountEntity account) {
+    private void sendAccountIdNotification(String accountId) {
         String url = notificationServiceUrl;
-        String endpoint = "/accountDetailsNotifier";
-        Map<String, Object> payload = new HashMap<>();
-        payload.put("customerId", account.getCustomerId());
-        payload.put("accountId", account.getAccountId());
-        payload.put("accountType", account.getAccountType());
-        payload.put("branchName", account.getBranchName());
-        payload.put("ifsccode", account.getIfscCode());
+        String endpoint = "/emailAccountDetails";
+
+        Map<String, String> payload = new HashMap<>();
+        payload.put("accountId", accountId);
+
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
-        HttpEntity<Map<String, Object>> request = new HttpEntity<>(payload, headers);
+
+        HttpEntity<Map<String, String>> request = new HttpEntity<>(payload, headers);
         logger.info("Calling notification service at URL: {}{}", url, endpoint);
         restTemplate.postForEntity(url + endpoint, request, Void.class);
-        logger.info("Notification service call completed for account ID: {}", account.getAccountId());
+        logger.info("Notification service call completed for accountId: {}", accountId);
     }
 
     private String generateSequentialAccountId() {
@@ -96,6 +100,17 @@ public class AccountService {
         return String.format("%012d", nextSeq);
     }
 
+    public AccountEntity getAccount(String accountId) {
+        return accountRepository.findById(accountId).orElse(null);
+    }
+
+    public List<String> getAccountIdsByCustomerId(String customerId) {
+        return accountRepository.findAllByCustomerId(customerId)
+                .stream()
+                .map(AccountEntity::getAccountId)
+                .collect(Collectors.toList());
+    }
+
     @Transactional
     public AccountEntity updateAccount(String accountId, AccountModel updateModel) {
         Optional<AccountEntity> existingOpt = accountRepository.findById(accountId);
@@ -104,7 +119,7 @@ public class AccountService {
             return null;
         }
         AccountEntity existing = existingOpt.get();
-        // Update only allowed fields
+        // Update fields
         existing.setBalance(updateModel.getBalance());
         existing.setIfscCode(updateModel.getIfscCode());
         existing.setBranchName(updateModel.getBranchName());
@@ -144,10 +159,6 @@ public class AccountService {
         logger.info("Calling notification service for account update with URL: {}{}", url, endpoint);
         restTemplate.postForEntity(url + endpoint, request, Void.class);
         logger.info("Notification service call completed for account update");
-    }
-
-    public AccountEntity getAccount(String accountId) {
-        return accountRepository.findById(accountId).orElse(null);
     }
 
     public void deleteAccount(String accountId) {
