@@ -1,23 +1,31 @@
 server:
-  port: 8082  # Sets the port for the embedded server
+  port: 8082
 
 spring:
   application:
-    name: account-api  # Name of the application
-
+    name: account-api
+  
   datasource:
     url: jdbc:mysql://localhost:3306/bank
     username: root
     password: Nostalgia
     driver-class-name: com.mysql.cj.jdbc.Driver
 
+  jasypt:
+   encryptor:
+     password: DFCLBank
+
   jpa:
     hibernate:
-      ddl-auto: update  # Options: none, update, create, create-drop
+      ddl-auto: update
     show-sql: true
     properties:
       hibernate:
         dialect: org.hibernate.dialect.MySQLDialect
+
+  dependencies:
+    notification:
+      apiUrl: http://localhost:8083/bank/transaction
 
 logging:
   level:
@@ -29,4 +37,4 @@ logging:
             sql:
               BasicBinder: trace
   file:
-    name: logs/account-api.log  # Log file path
+    name: logs/account-api.log

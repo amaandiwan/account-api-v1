@@ -30,7 +30,7 @@ public class AccountService {
     @Autowired
     private RestTemplate restTemplate;
 
-    @Value("http://localhost:8083/bank/notification/")
+    @Value("${spring.dependencies.notification.apiUrl}")
     private String notificationServiceUrl;
 
     @Transactional
@@ -52,12 +52,13 @@ public class AccountService {
         AccountEntity savedAccount = accountRepository.save(account);
         logger.info("Account created with ID: {}", savedAccount.getAccountId());
         // After successful it will call notification service
-        try {
-            sendNewAccountNotification(savedAccount);
-            logger.info("Sent new account notification for account ID: {}", savedAccount.getAccountId());
-        } catch (Exception e) {
-            logger.error("Failed to send account notification for account ID {}: {}", savedAccount.getAccountId(), e.getMessage(), e);
-        }
+		/*
+		 * try { sendNewAccountNotification(savedAccount);
+		 * logger.info("Sent new account notification for account ID: {}",
+		 * savedAccount.getAccountId()); } catch (Exception e) {
+		 * logger.error("Failed to send account notification for account ID {}: {}",
+		 * savedAccount.getAccountId(), e.getMessage(), e); }
+		 */
         return savedAccount;
     }
 
