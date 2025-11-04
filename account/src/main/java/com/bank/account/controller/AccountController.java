@@ -1,15 +1,12 @@
 package com.bank.account.controller;
 
-import com.bank.account.entity.AccountEntity;
-import com.bank.account.model.AccountModel;
-import com.bank.account.model.CustomerAccountResponse;
 import com.bank.account.service.AccountService;
-
+import com.bank.common_domain.entity.AccountEntity;
+import com.bank.common_domain.model.AccountModel;
+import com.bank.common_domain.model.CustomerAccountResponse;
 import java.util.HashMap;
 import java.util.Map;
-
 import javax.security.auth.login.AccountNotFoundException;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

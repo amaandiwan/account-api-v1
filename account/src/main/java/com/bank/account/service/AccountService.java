@@ -1,9 +1,9 @@
 package com.bank.account.service;
 
-import com.bank.account.entity.AccountEntity;
-import com.bank.account.model.AccountModel;
-import com.bank.account.model.CustomerAccountResponse;
-import com.bank.account.repository.AccountRepository;
+import com.bank.common_domain.entity.AccountEntity;
+import com.bank.common_domain.model.AccountModel;
+import com.bank.common_domain.model.CustomerAccountResponse;
+import com.bank.common_repository.repository.AccountRepository;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,12 +17,12 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -132,114 +132,93 @@ public class AccountService {
 
 	@Transactional
 	public AccountEntity updateAccount(String accountId, AccountModel updateModel) {
-		try {
-			Optional<AccountEntity> existingOpt = accountRepository.findById(accountId);
-			if (existingOpt.isEmpty()) {
-				logger.warn("Account with ID {} not found for update", accountId);
-				return null;
-			}
-			AccountEntity existing = existingOpt.get();
+	    try {
+	        Optional<AccountEntity> existingOpt = accountRepository.findById(accountId);
+	        if (existingOpt.isEmpty()) {
+	            logger.warn("Account with ID {} not found for update", accountId);
+	            return null;
+	        }
+	        AccountEntity existing = existingOpt.get();
 
-			boolean isUpdated = false;
+	        boolean isUpdated = false;
+	        Map<String, Object> updatedFields = new HashMap<>();
 
-			if (updateModel.getBalance() != existing.getBalance()) {
-				existing.setBalance(updateModel.getBalance());
-				isUpdated = true;
-			}
-			if (updateModel.getIfscCode() != null && !updateModel.getIfscCode().equals(existing.getIfscCode())) {
-				existing.setIfscCode(updateModel.getIfscCode());
-				isUpdated = true;
-			}
-			if (updateModel.getBranchName() != null && !updateModel.getBranchName().equals(existing.getBranchName())) {
-				existing.setBranchName(updateModel.getBranchName());
-				isUpdated = true;
-			}
-			if (updateModel.getAccountType() != null
-					&& !updateModel.getAccountType().equals(existing.getAccountType())) {
-				existing.setAccountType(updateModel.getAccountType());
-				isUpdated = true;
-			}
-			if (updateModel.getAccountStatus() != null
-					&& !updateModel.getAccountStatus().equals(existing.getAccountStatus())) {
-				existing.setAccountStatus(updateModel.getAccountStatus());
-				isUpdated = true;
-			}
-			if (updateModel.getTransactionBlock() != null
-					&& !updateModel.getTransactionBlock().equals(existing.getTransactionBlock())) {
-				existing.setTransactionBlock(updateModel.getTransactionBlock());
-				isUpdated = true;
-			}
-			if (updateModel.getDailyLimit() != null && !updateModel.getDailyLimit().equals(existing.getDailyLimit())) {
-				existing.setDailyLimit(updateModel.getDailyLimit());
-				isUpdated = true;
-			}
-			existing.setLastUpdatedDateTime(LocalDateTime.now());
+	        if (!Objects.equals(updateModel.getBalance(), existing.getBalance())) {
+	            existing.setBalance(updateModel.getBalance());
+	            isUpdated = true;
+	            updatedFields.put("balance", updateModel.getBalance());
+	        }
+	        if (updateModel.getIfscCode() != null && !updateModel.getIfscCode().equals(existing.getIfscCode())) {
+	            existing.setIfscCode(updateModel.getIfscCode());
+	            isUpdated = true;
+	            updatedFields.put("ifscCode", updateModel.getIfscCode());
+	        }
+	        if (updateModel.getBranchName() != null && !updateModel.getBranchName().equals(existing.getBranchName())) {
+	            existing.setBranchName(updateModel.getBranchName());
+	            isUpdated = true;
+	            updatedFields.put("branchName", updateModel.getBranchName());
+	        }
+	        if (updateModel.getAccountType() != null && !updateModel.getAccountType().equals(existing.getAccountType())) {
+	            existing.setAccountType(updateModel.getAccountType());
+	            isUpdated = true;
+	            updatedFields.put("accountType", updateModel.getAccountType());
+	        }
+	        if (updateModel.getAccountStatus() != null && !updateModel.getAccountStatus().equals(existing.getAccountStatus())) {
+	            existing.setAccountStatus(updateModel.getAccountStatus());
+	            isUpdated = true;
+	            updatedFields.put("accountStatus", updateModel.getAccountStatus());
+	        }
+	        if (updateModel.getTransactionBlock() != null && !updateModel.getTransactionBlock().equals(existing.getTransactionBlock())) {
+	            existing.setTransactionBlock(updateModel.getTransactionBlock());
+	            isUpdated = true;
+	            updatedFields.put("transactionBlock", updateModel.getTransactionBlock());
+	        }
+	        if (updateModel.getDailyLimit() != null && !updateModel.getDailyLimit().equals(existing.getDailyLimit())) {
+	            existing.setDailyLimit(updateModel.getDailyLimit());
+	            isUpdated = true;
+	            updatedFields.put("dailyLimit", updateModel.getDailyLimit());
+	        }
 
-			AccountEntity updated = existing;
-			if (isUpdated) {
-				updated = accountRepository.save(existing);
-				sendUpdatedAccountNotification(existing, updateModel);
-				logger.info("Account updated with ID: {}", accountId);
-			} else {
-				logger.info("No updates detected for account ID: {}", accountId);
-			}
-			return updated;
-		} catch (Exception e) {
-			logger.error("Failed to update account with ID {}: {}", accountId, e.getMessage(), e);
-			throw e;
-		}
+	        existing.setLastUpdatedDateTime(LocalDateTime.now());
+
+	        AccountEntity updated = existing;
+	        if (isUpdated) {
+	            updated = accountRepository.save(existing);
+	            sendUpdatedAccountNotification(existing.getAccountId(), updatedFields);
+	            logger.info("Account updated with ID: {}", accountId);
+	        } else {
+	            logger.info("No updates detected for account ID: {}", accountId);
+	        }
+	        return updated;
+	    } catch (Exception e) {
+	        logger.error("Failed to update account with ID {}: {}", accountId, e.getMessage(), e);
+	        throw e;
+	    }
 	}
 
-	private void sendUpdatedAccountNotification(AccountEntity existingEntity, AccountModel updateModel) {
-		try {
-			String url = notificationServiceUrl;
-			String endpoint = "/emailUpdatedAccountDetails";
+	private void sendUpdatedAccountNotification(String accountId, Map<String, Object> updatedFields) {
+	    try {
+	        String url = notificationServiceUrl;
+	        String endpoint = "/emailUpdatedAccountDetails";
 
-			Map<String, Object> payload = new HashMap<>();
-			payload.put("accountId", existingEntity.getAccountId());
+	        Map<String, Object> payload = new HashMap<>();
+	        payload.put("accountId", accountId);
+	        payload.putAll(updatedFields);
 
-			if (updateModel.getBalance() != existingEntity.getBalance()) {
-				payload.put("balance", updateModel.getBalance());
-			}
-			if (updateModel.getIfscCode() != null && !updateModel.getIfscCode().equals(existingEntity.getIfscCode())) {
-				payload.put("ifscCode", updateModel.getIfscCode());
-			}
-			if (updateModel.getBranchName() != null
-					&& !updateModel.getBranchName().equals(existingEntity.getBranchName())) {
-				payload.put("branchName", updateModel.getBranchName());
-			}
-			if (updateModel.getAccountType() != null
-					&& !updateModel.getAccountType().equals(existingEntity.getAccountType())) {
-				payload.put("accountType", updateModel.getAccountType());
-			}
-			if (updateModel.getAccountStatus() != null
-					&& !updateModel.getAccountStatus().equals(existingEntity.getAccountStatus())) {
-				payload.put("accountStatus", updateModel.getAccountStatus());
-			}
-			if (updateModel.getTransactionBlock() != null
-					&& !updateModel.getTransactionBlock().equals(existingEntity.getTransactionBlock())) {
-				payload.put("transactionBlock", updateModel.getTransactionBlock());
-			}
-			if (updateModel.getDailyLimit() != null
-					&& !updateModel.getDailyLimit().equals(existingEntity.getDailyLimit())) {
-				payload.put("dailyLimit", updateModel.getDailyLimit());
-			}
+	        String jsonPayload = objectMapper.writeValueAsString(payload);
+	        logger.info("Sending update notification payload: {}", jsonPayload);
 
-			// Log the JSON payload
-			String jsonPayload = objectMapper.writeValueAsString(payload);
-			logger.info("Sending update notification payload: {}", jsonPayload);
+	        HttpHeaders headers = new HttpHeaders();
+	        headers.setContentType(MediaType.APPLICATION_JSON);
+	        HttpEntity<Map<String, Object>> request = new HttpEntity<>(payload, headers);
 
-			HttpHeaders headers = new HttpHeaders();
-			headers.setContentType(MediaType.APPLICATION_JSON);
-			HttpEntity<Map<String, Object>> request = new HttpEntity<>(payload, headers);
-
-			logger.info("Calling notification service for updated account with URL: {}{}", url, endpoint);
-			restTemplate.postForEntity(url + endpoint, request, Void.class);
-			logger.info("Notification service call completed for updated account");
-		} catch (Exception e) {
-			logger.error("Failed to call notification service for updated account: {}", e.getMessage(), e);
-		}
+	        restTemplate.postForEntity(url + endpoint, request, Void.class);
+	        logger.info("Notification service call completed for updated account");
+	    } catch (Exception e) {
+	        logger.error("Failed to call notification service for updated account: {}", e.getMessage(), e);
+	    }
 	}
+
 
 	public AccountEntity getAccount(String accountId) throws AccountNotFoundException {
 		try {
